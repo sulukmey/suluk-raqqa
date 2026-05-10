@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>خياط Pro - نظام إدارة مشغل الخياطة</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { arabic: ['Tajawal', 'Cairo', 'sans-serif'] }
+    }
+  }
+}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { font-family: 'Tajawal', sans-serif; box-sizing: border-box; }
+:root {
+  --primary: #3b82f6; --primary-light: #60a5fa; --primary-dark: #2563eb;
+  --primary-50: #eff6ff; --primary-100: #dbeafe; --primary-200: #bfdbfe;
+  --accent: #f59e0b; --accent-light: #fbbf24;
+}
+.theme-women {
+  --primary: #ec4899; --primary-light: #f472b6; --primary-dark: #db2777;
+  --primary-50: #fdf2f8; --primary-100: #fce7f3; --primary-200: #fbcfe8;
+}
+body { direction: rtl; background: #f8fafc; margin: 0; padding: 0; overflow-x: hidden; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Glassmorphism */
+.glass { background: rgba(255,255,255,0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); }
+.glass-dark { background: rgba(0,0,0,0.3); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+
+/* Gradient Text */
+.gradient-text { background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+/* Card Hover */
+.card-hover { transition: all 0.3s ease; }
+.card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.12); }
+
+/* Shimmer */
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.shimmer { background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%); background-size: 200% 100%; animation: shimmer 2s infinite; }
+
+/* Pulse Ring */
+@keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+.pulse-ring::before { content: ''; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid var(--primary); animation: pulse-ring 1.5s infinite; }
+
+/* Float Animation */
+@keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.float-anim { animation: float 3s ease-in-out infinite; }
+
+/* Counter Animation */
+@keyframes countUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.count-anim { animation: countUp 0.6s ease-out forwards; }
+
+/* Page Transitions */
+.page { display: none; opacity: 0; transition: opacity 0.3s ease; }
+.page.active { display: block; opacity: 1; }
+
+/* Safe Area */
+.safe-bottom { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+.safe-top { padding-top: env(safe-area-inset-top, 0px); }
+
+/* Bottom Bar */
+.bottom-bar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* Dashed Border for Receipt */
+.receipt-border { border: 2px dashed #e2e8f0; }
+
+/* Progress Bar */
+.progress-bar { transition: width 1s ease-in-out; }
+
+/* Tab indicator */
+.tab-active { color: var(--primary); border-bottom: 3px solid var(--primary); }
+
+/* Measurement table */
+.measure-table td, .measure-table th { padding: 6px 10px; font-size: 13px; }
+
+/* Chart container */
+.chart-container { position: relative; width: 100%; max-width: 100%; }
+
+/* Overlay */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: none; justify-content: center; align-items: flex-end; }
+.overlay.show { display: flex; }
+
+/* Dialog */
+.dialog-content { background: white; border-radius: 20px 20px 0 0; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; transform: translateY(100%); transition: transform 0.3s ease; }
+.overlay.show .dialog-content { transform: translateY(0); }
+
+/* Full dialog (centered) */
+.overlay-center { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: none; justify-content: center; align-items: center; }
+.overlay-center.show { display: flex; }
+.dialog-center { background: white; border-radius: 20px; width: 90%; max-width: 400px; padding: 24px; transform: scale(0.9); opacity: 0; transition: all 0.3s ease; }
+.overlay-center.show .dialog-center { transform: scale(1); opacity: 1; }
+
+/* Timeline */
+.timeline-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #e2e8f0; background: white; z-index: 1; }
+.timeline-dot.completed { background: var(--primary); border-color: var(--primary); }
+.timeline-dot.current { background: white; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,0.3); }
+.theme-women .timeline-dot.current { box-shadow: 0 0 0 3px rgba(236,72,153,0.3); }
+
+/* Light effect background */
+.hero-bg {
+  background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 50%, #1e1b4b 100%);
+  position: relative; overflow: hidden;
+}
+.hero-bg::before {
+  content: ''; position: absolute; top: -50%; right: -50%; width: 200%; height: 200%;
+  background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, transparent 50%);
+  animation: float 6s ease-in-out infinite;
+}
+.theme-women .hero-bg { background: linear-gradient(135deg, #5b2147 0%, #1a0a14 50%, #3b0a3a 100%); }
+.theme-women .hero-bg::before { background: radial-gradient(circle, rgba(236,72,153,0.15) 0%, transparent 50%); }
+
+/* Navbar gradient */
+.navbar-gradient { background: linear-gradient(135deg, #1e3a5f, #0f172a); }
+.theme-women .navbar-gradient { background: linear-gradient(135deg, #5b2147, #1a0a14); }
+
+/* More menu */
+.more-menu { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); width: 280px; background: white; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index: 90; display: none; }
+.more-menu.show { display: block; }
+
+/* Badge */
+.badge-demo { background: linear-gradient(135deg, var(--accent), #f97316); color: white; font-size: 10px; padding: 2px 8px; border-radius: 9999px; position: relative; }
+
+/* Customer expand */
+.customer-details { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+.customer-details.expanded { max-height: 800px; }
+
+/* Notification count */
+.notif-count { position: absolute; top: -4px; right: -4px; background: #ef4444; color: white; font-size: 10px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+/* Countdown */
+.countdown-box { background: rgba(255,255,255,0.2); backdrop-filter: blur(8px); border-radius: 12px; padding: 8px 14px; text-align: center; min-width: 60px; }
+
+/* WhatsApp btn */
+.whatsapp-btn { background: #25d366; color: white; border-radius: 8px; padding: 6px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+
+/* Stat card gradient border */
+.stat-card-border { border-right: 4px solid var(--primary); }
+
+/* Floating particles */
+@keyframes particle { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; } }
+.particle { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.3); animation: particle 4s infinite; }
+</style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+<!-- ==================== LANDING PAGE ==================== -->
+<div id="landing-page" class="page active">
+  <!-- Hero Section -->
+  <section class="hero-bg min-h-screen flex flex-col items-center justify-center text-white px-4 py-16 relative">
+    <!-- Particles -->
+    <div class="particle" style="right:10%;top:20%;animation-delay:0s"></div>
+    <div class="particle" style="right:80%;top:60%;animation-delay:1s"></div>
+    <div class="particle" style="right:50%;top:40%;animation-delay:2s"></div>
+    <div class="particle" style="right:30%;top:70%;animation-delay:0.5s"></div>
+    <div class="particle" style="right:70%;top:30%;animation-delay:1.5s"></div>
+
+    <!-- Logo & Title -->
+    <div class="text-center mb-8 z-10">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 mb-4">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>
+        </svg>
+      </div>
+      <h1 class="text-4xl md:text-5xl font-black mb-2">خياط <span class="text-amber-400">Pro</span></h1>
+      <p class="text-lg text-white/70 max-w-md mx-auto">نظام إدارة متكامل لمشاغل الخياطة السورية</p>
+    </div>
+
+    <!-- CTA Button -->
+    <button onclick="showGenderDialog()" class="z-10 bg-gradient-to-l from-amber-400 to-amber-500 text-gray-900 font-bold text-lg px-8 py-4 rounded-2xl shadow-lg shadow-amber-500/30 hover:shadow-xl hover:scale-105 transition-all mb-8">
+      ✂️ جرب النظام مجاناً
+    </button>
+
+    <!-- Stats -->
+    <div class="z-10 flex gap-6 mb-10 flex-wrap justify-center">
+      <div class="text-center">
+        <div class="text-2xl font-black" id="stat-tailors">0</div>
+        <div class="text-xs text-white/60">+خياط</div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-black text-amber-400" id="stat-rating">0</div>
+        <div class="text-xs text-white/60">★ تقييم</div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-black" id="stat-productivity">0</div>
+        <div class="text-xs text-white/60">x إنتاجية</div>
+      </div>
+    </div>
+
+    <!-- Phone Mockup -->
+    <div class="z-10 float-anim mb-10">
+      <div class="w-52 h-96 bg-gray-900 rounded-[2.5rem] border-4 border-gray-700 shadow-2xl p-2 relative">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-5 bg-gray-900 rounded-b-xl z-10"></div>
+        <div class="w-full h-full rounded-[2rem] bg-gradient-to-b from-blue-900 to-blue-950 overflow-hidden flex flex-col items-center justify-center text-white p-4">
+          <div class="text-xs text-white/50 mb-2">خياط Pro</div>
+          <div class="grid grid-cols-2 gap-2 w-full mb-3">
+            <div class="bg-white/10 rounded-lg p-2 text-center"><div class="text-xs">الزبائن</div><div class="font-bold">47</div></div>
+            <div class="bg-white/10 rounded-lg p-2 text-center"><div class="text-xs">الأرباح</div><div class="font-bold text-green-400">55K</div></div>
+            <div class="bg-white/10 rounded-lg p-2 text-center"><div class="text-xs">الديون</div><div class="font-bold text-red-400">4.3K</div></div>
+            <div class="bg-white/10 rounded-lg p-2 text-center"><div class="text-xs">الطلبات</div><div class="font-bold">12</div></div>
+          </div>
+          <div class="w-full bg-white/10 rounded-lg p-2 text-xs text-white/60">آخر نشاط: قميص - أحمد</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Countdown Timer -->
+    <div class="z-10 w-full max-w-md mx-auto">
+      <div class="bg-gradient-to-l from-amber-500 to-amber-600 rounded-2xl p-4 text-center">
+        <div class="text-sm font-bold text-gray-900 mb-2">🔥 عرض محدود - خصم 40%</div>
+        <div class="flex justify-center gap-3" id="countdown">
+          <div class="countdown-box bg-white/20"><div class="text-xl font-black text-gray-900" id="cd-hours">23</div><div class="text-[10px] text-gray-800">ساعة</div></div>
+          <div class="countdown-box bg-white/20"><div class="text-xl font-black text-gray-900" id="cd-minutes">59</div><div class="text-[10px] text-gray-800">دقيقة</div></div>
+          <div class="countdown-box bg-white/20"><div class="text-xl font-black text-gray-900" id="cd-seconds">59</div><div class="text-[10px] text-gray-800">ثانية</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="py-16 px-4 bg-white">
+    <div class="max-w-lg mx-auto">
+      <h2 class="text-2xl font-black text-center mb-2">كل ما تحتاجه في مكان واحد</h2>
+      <p class="text-center text-gray-500 mb-8">أدوات مصممة خصيصاً للخياطين السوريين</p>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="card-hover bg-blue-50 rounded-2xl p-5 text-center">
+          <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3 class="font-bold text-sm mb-1">الزبائن</h3>
+          <p class="text-xs text-gray-500">إدارة كاملة مع المقاسات</p>
+        </div>
+        <div class="card-hover bg-green-50 rounded-2xl p-5 text-center">
+          <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <h3 class="font-bold text-sm mb-1">الطلبات</h3>
+          <p class="text-xs text-gray-500">تتبع كل مرحلة بدقة</p>
+        </div>
+        <div class="card-hover bg-amber-50 rounded-2xl p-5 text-center">
+          <div class="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3 class="font-bold text-sm mb-1">المالية</h3>
+          <p class="text-xs text-gray-500">أرباح وديون وتقارير</p>
+        </div>
+        <div class="card-hover bg-purple-50 rounded-2xl p-5 text-center">
+          <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>
+          </div>
+          <h3 class="font-bold text-sm mb-1">حفظ سحابي</h3>
+          <p class="text-xs text-gray-500">بياناتك آمنة دائماً</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Before/After Section -->
+  <section class="py-16 px-4 bg-slate-50">
+    <div class="max-w-lg mx-auto">
+      <h2 class="text-2xl font-black text-center mb-8">قبل وبعد خياط Pro</h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-red-50 border border-red-200 rounded-2xl p-4">
+          <div class="text-red-500 font-bold text-sm mb-3 text-center">❌ قبل</div>
+          <ul class="text-xs text-gray-600 space-y-2">
+            <li>📝 دفتر مقاسات مفقود</li>
+            <li>💰 نسيان الديون</li>
+            <li>📱 أرقام بدون نظام</li>
+            <li>📊 لا تقارير مالية</li>
+            <li>⏰ نسيان المواعيد</li>
+          </ul>
+        </div>
+        <div class="bg-green-50 border border-green-200 rounded-2xl p-4">
+          <div class="text-green-600 font-bold text-sm mb-3 text-center">✅ بعد</div>
+          <ul class="text-xs text-gray-600 space-y-2">
+            <li>📋 مقاسات منظمة ورقمية</li>
+            <li>💰 تتبع كامل للديون</li>
+            <li>📱 أرقام وواتساب مباشر</li>
+            <li>📊 تقارير ورسوم بيانية</li>
+            <li>⏰ تذكيرات تلقائية</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="py-16 px-4 bg-white">
+    <div class="max-w-lg mx-auto">
+      <h2 class="text-2xl font-black text-center mb-8">كيف يعمل النظام؟</h2>
+      <div class="space-y-6">
+        <div class="flex gap-4 items-start">
+          <div class="w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center font-black text-lg shrink-0">1</div>
+          <div>
+            <h3 class="font-bold mb-1">سجّل وأدخل بياناتك</h3>
+            <p class="text-sm text-gray-500">اختر نوع المشغل (رجالي/نسائي) وابدأ فوراً</p>
+          </div>
+        </div>
+        <div class="flex gap-4 items-start">
+          <div class="w-12 h-12 rounded-full bg-green-500 text-white flex items-center justify-center font-black text-lg shrink-0">2</div>
+          <div>
+            <h3 class="font-bold mb-1">أضف الزبائن والطلبات</h3>
+            <p class="text-sm text-gray-500">سجّل المقاسات والتكاليف بسهولة</p>
+          </div>
+        </div>
+        <div class="flex gap-4 items-start">
+          <div class="w-12 h-12 rounded-full bg-amber-500 text-white flex items-center justify-center font-black text-lg shrink-0">3</div>
+          <div>
+            <h3 class="font-bold mb-1">تابع الأرباح والديون</h3>
+            <p class="text-sm text-gray-500">تقارير ذكية تساعدك تزيد أرباحك</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section class="py-16 px-4 bg-slate-50">
+    <div class="max-w-lg mx-auto">
+      <h2 class="text-2xl font-black text-center mb-2">خطط الاشتراك</h2>
+      <p class="text-center text-gray-500 mb-8">اختر الخطة المناسبة لمشغلك</p>
+      <div class="space-y-4">
+        <!-- Basic -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-200 card-hover">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-lg">أساسي</h3>
+            <span class="text-2xl font-black">29<span class="text-sm font-normal text-gray-500">ل.س/شهر</span></span>
+          </div>
+          <ul class="text-sm text-gray-600 space-y-1 mb-4">
+            <li>✓ حتى 50 زبون</li><li>✓ تتبع الطلبات</li><li>✓ تقارير بسيطة</li><li>✗ حفظ سحابي</li><li>✗ حملات تسويقية</li>
+          </ul>
+          <button class="w-full py-2 rounded-xl border-2 border-gray-300 text-gray-600 font-bold">اختار الأساسي</button>
+        </div>
+        <!-- Professional -->
+        <div class="bg-white rounded-2xl p-6 border-2 border-blue-500 card-hover relative shadow-lg shadow-blue-500/10">
+          <div class="absolute -top-3 right-4 bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-full">الأكثر طلباً ⭐</div>
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-lg text-blue-600">احترافي</h3>
+            <span class="text-2xl font-black text-blue-600">59<span class="text-sm font-normal text-gray-500">ل.س/شهر</span></span>
+          </div>
+          <ul class="text-sm text-gray-600 space-y-1 mb-4">
+            <li>✓ زبائن غير محدودين</li><li>✓ تتبع متقدم</li><li>✓ تقارير مفصلة</li><li>✓ حفظ سحابي</li><li>✗ حملات تسويقية</li>
+          </ul>
+          <button class="w-full py-2 rounded-xl bg-blue-500 text-white font-bold hover:bg-blue-600 transition">اختار الاحترافي</button>
+        </div>
+        <!-- Premium -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-200 card-hover">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold text-lg">متميز</h3>
+            <span class="text-2xl font-black">99<span class="text-sm font-normal text-gray-500">ل.س/شهر</span></span>
+          </div>
+          <ul class="text-sm text-gray-600 space-y-1 mb-4">
+            <li>✓ كل مميزات الاحترافي</li><li>✓ حملات تسويقية</li><li>✓ معرض أعمال</li><li>✓ دعم أولوية</li><li>✓ واتساب مباشر</li>
+          </ul>
+          <button class="w-full py-2 rounded-xl border-2 border-gray-300 text-gray-600 font-bold">اختار المتميز</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="py-16 px-4 bg-white">
+    <div class="max-w-lg mx-auto">
+      <h2 class="text-2xl font-black text-center mb-8">ماذا يقول خياطونا؟</h2>
+      <div class="overflow-x-auto rounded-2xl border border-gray-200">
+        <table class="w-full text-sm">
+          <thead><tr class="bg-gray-50"><th class="p-3 text-right font-bold">الاسم</th><th class="p-3 text-right font-bold">المدينة</th><th class="p-3 text-right font-bold">التقييم</th><th class="p-3 text-right font-bold">التعليق</th></tr></thead>
+          <tbody>
+            <tr class="border-t"><td class="p-3">أبو سامر</td><td class="p-3">دمشق</td><td class="p-3 text-amber-500">★★★★★</td><td class="p-3 text-gray-600">نظّم شغلي كتير</td></tr>
+            <tr class="border-t bg-gray-50"><td class="p-3">أم عادل</td><td class="p-3">حلب</td><td class="p-3 text-amber-500">★★★★★</td><td class="p-3 text-gray-600">المقاسات صارت أسهل</td></tr>
+            <tr class="border-t"><td class="p-3">خالد الحلبي</td><td class="p-3">حلب</td><td class="p-3 text-amber-500">★★★★☆</td><td class="p-3 text-gray-600">الديون ما عاد تنسى</td></tr>
+            <tr class="border-t bg-gray-50"><td class="p-3">سارة الخياطة</td><td class="p-3">حمص</td><td class="p-3 text-amber-500">★★★★★</td><td class="p-3 text-gray-600">أحسن استثمار لمشغلي</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Referral Section -->
+  <section class="py-16 px-4 bg-gradient-to-l from-blue-600 to-blue-800 text-white">
+    <div class="max-w-lg mx-auto text-center">
+      <h2 class="text-2xl font-black mb-3">🎯 برنامج الإحالة</h2>
+      <p class="text-white/80 mb-6">ادعُ خياط واحصل على شهر مجاناً!</p>
+      <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+        <div class="text-sm text-white/60 mb-2">رابط الإحالة الخاص بك:</div>
+        <div class="bg-white/20 rounded-xl p-3 text-sm font-mono direction-ltr" dir="ltr">khayat.pro/ref/SYRIATAI2024</div>
+        <button class="mt-4 bg-white text-blue-700 font-bold px-6 py-2 rounded-xl">نسخ الرابط</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-8 px-4 bg-gray-900 text-white text-center text-sm">
+    <div class="font-bold text-lg mb-2">خياط <span class="text-amber-400">Pro</span></div>
+    <p class="text-gray-400 mb-4">صُنع ب❤️ للخياطين السوريين</p>
+    <p class="text-gray-500 text-xs">© 2024 خياط Pro - جميع الحقوق محفوظة</p>
+  </footer>
+</div>
+
+<!-- ==================== GENDER DIALOG ==================== -->
+<div id="gender-dialog" class="overlay-center">
+  <div class="dialog-center text-center">
+    <h3 class="text-xl font-black mb-2">اختر نوع المشغل</h3>
+    <p class="text-gray-500 text-sm mb-6">هذا سيحدد ألوان ومقاسات النظام</p>
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <button onclick="enterDemo('men')" class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-6 hover:border-blue-500 transition">
+        <div class="text-3xl mb-2">👔</div>
+        <div class="font-bold text-blue-700">رجالي</div>
+        <div class="text-xs text-gray-500">مقاسات رجالية</div>
+      </button>
+      <button onclick="enterDemo('women')" class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-6 hover:border-pink-500 transition">
+        <div class="text-3xl mb-2">👗</div>
+        <div class="font-bold text-pink-700">نسائي</div>
+        <div class="text-xs text-gray-500">مقاسات نسائية</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP SHELL ==================== -->
+<div id="app-shell" class="page">
+
+  <!-- Top Navbar -->
+  <nav id="top-navbar" class="navbar-gradient sticky top-0 z-50 safe-top">
+    <div class="flex items-center justify-between px-4 py-3">
+      <div class="flex items-center gap-2">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+        <span class="text-white font-bold">خياط Pro</span>
+        <span class="badge-demo pulse-ring relative">تجربة</span>
+        <span id="gender-badge" class="bg-white/20 text-white text-xs px-2 py-0.5 rounded-full">رجالي</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button class="relative text-white" onclick="toggleNotif()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-count">3</span>
+        </button>
+        <button onclick="exitDemo()" class="bg-white/10 text-white text-xs px-3 py-1 rounded-lg hover:bg-white/20 transition">خروج</button>
+      </div>
+    </div>
+    <!-- Quick Actions -->
+    <div class="flex gap-2 px-4 pb-3 overflow-x-auto">
+      <button onclick="openAddCustomerDialog()" class="shrink-0 bg-white/10 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        إضافة زبون
+      </button>
+      <button onclick="openNewOrderDialog()" class="shrink-0 bg-white/10 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        طلب جديد
+      </button>
+      <button onclick="switchGender()" class="shrink-0 bg-white/10 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">🔄 تبديل</button>
+      <button class="shrink-0 bg-amber-500 text-white text-xs px-3 py-1.5 rounded-lg font-bold">اشترك الآن</button>
+    </div>
+  </nav>
+
+  <!-- App Content -->
+  <main class="safe-bottom">
+
+    <!-- ===== DASHBOARD VIEW ===== -->
+    <div id="view-dashboard" class="app-view">
+      <!-- Stat Cards -->
+      <div class="px-4 py-4 grid grid-cols-2 gap-3">
+        <div class="bg-white rounded-xl p-4 stat-card-border card-hover">
+          <div class="text-xs text-gray-500 mb-1">إجمالي الزبائن</div>
+          <div class="text-2xl font-black text-gray-900">47</div>
+          <div class="text-xs text-green-500 mt-1">↑ 12% هذا الشهر</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 stat-card-border card-hover">
+          <div class="text-xs text-gray-500 mb-1">الأرباح</div>
+          <div class="text-2xl font-black text-green-600">55,200<span class="text-xs font-normal">ل.س</span></div>
+          <div class="text-xs text-green-500 mt-1">↑ 8% هذا الشهر</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 stat-card-border card-hover">
+          <div class="text-xs text-gray-500 mb-1">الديون</div>
+          <div class="text-2xl font-black text-red-500">4,350<span class="text-xs font-normal">ل.س</span></div>
+          <div class="text-xs text-red-400 mt-1">3 زبائن مديونين</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 stat-card-border card-hover">
+          <div class="text-xs text-gray-500 mb-1">الطلبات النشطة</div>
+          <div class="text-2xl font-black text-gray-900">12</div>
+          <div class="text-xs text-amber-500 mt-1">5 جاهزة للتسليم</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="px-4 mb-4">
+        <div class="flex gap-3">
+          <button onclick="openAddCustomerDialog()" class="flex-1 bg-gradient-to-l from-blue-500 to-blue-600 text-white rounded-xl p-4 text-center card-hover">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" class="mx-auto mb-1"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            <span class="text-sm font-bold">إضافة زبون</span>
+          </button>
+          <button onclick="openNewOrderDialog()" class="flex-1 bg-gradient-to-l from-green-500 to-green-600 text-white rounded-xl p-4 text-center card-hover">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" class="mx-auto mb-1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="text-sm font-bold">طلب جديد</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Monthly Summary -->
+      <div class="px-4 mb-4">
+        <div class="bg-white rounded-xl p-4">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold">ملخص الشهر</h3>
+            <span class="text-xs text-gray-500">مارس 2024</span>
+          </div>
+          <div class="mb-2">
+            <div class="flex justify-between text-sm mb-1"><span>الأرباح المستهدفة</span><span class="font-bold">55,200 / 70,000 ل.س</span></div>
+            <div class="w-full bg-gray-200 rounded-full h-3"><div class="progress-bar h-3 rounded-full" style="width:79%;background:var(--primary)"></div></div>
+            <div class="text-xs text-gray-500 mt-1">79% من الهدف الشهري</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activities -->
+      <div class="px-4 mb-4">
+        <div class="bg-white rounded-xl p-4">
+          <h3 class="font-bold mb-3">آخر النشاطات</h3>
+          <div class="space-y-3 max-h-64 overflow-y-auto">
+            <div class="flex gap-3 items-start text-sm">
+              <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0"><span class="text-green-600 text-xs">✓</span></div>
+              <div><div class="font-bold">تم تسليم طلب - أحمد الخطيب</div><div class="text-gray-500 text-xs">قميص رجالي - منذ ساعة</div></div>
+            </div>
+            <div class="flex gap-3 items-start text-sm">
+              <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center shrink-0"><span class="text-blue-600 text-xs">+</span></div>
+              <div><div class="font-bold">زبون جديد - فاطمة الزهراء</div><div class="text-gray-500 text-xs">تمت الإضافة - منذ 3 ساعات</div></div>
+            </div>
+            <div class="flex gap-3 items-start text-sm">
+              <div class="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center shrink-0"><span class="text-amber-600 text-xs">$</span></div>
+              <div><div class="font-bold">دفعة جديدة - سامر الحلبي</div><div class="text-gray-500 text-xs">2,500ل.س - منذ 5 ساعات</div></div>
+            </div>
+            <div class="flex gap-3 items-start text-sm">
+              <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center shrink-0"><span class="text-red-600 text-xs">!</span></div>
+              <div><div class="font-bold">دين متأخر - يوسف نمر</div><div class="text-gray-500 text-xs">1,800ل.س - متأخر 5 أيام</div></div>
+            </div>
+            <div class="flex gap-3 items-start text-sm">
+              <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center shrink-0"><span class="text-purple-600 text-xs">✂</span></div>
+              <div><div class="font-bold">طلب جاهز - ليلى عباس</div><div class="text-gray-500 text-xs">فستان سهرة - منذ يوم</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gender Comparison -->
+      <div class="px-4 mb-4">
+        <div class="bg-white rounded-xl p-4">
+          <h3 class="font-bold mb-3">مقارنة رجالي / نسائي</h3>
+          <div class="overflow-x-auto rounded-lg border">
+            <table class="w-full text-sm">
+              <thead><tr class="bg-gray-50"><th class="p-2 text-right">البند</th><th class="p-2 text-center">👔 رجالي</th><th class="p-2 text-center">👗 نسائي</th></tr></thead>
+              <tbody>
+                <tr class="border-t"><td class="p-2">الزبائن</td><td class="p-2 text-center font-bold">30</td><td class="p-2 text-center font-bold">17</td></tr>
+                <tr class="border-t bg-gray-50"><td class="p-2">الطلبات</td><td class="p-2 text-center font-bold">8</td><td class="p-2 text-center font-bold">4</td></tr>
+                <tr class="border-t"><td class="p-2">الأرباح</td><td class="p-2 text-center font-bold text-green-600">35,400</td><td class="p-2 text-center font-bold text-green-600">19,800</td></tr>
+                <tr class="border-t bg-gray-50"><td class="p-2">الديون</td><td class="p-2 text-center font-bold text-red-500">2,550</td><td class="p-2 text-center font-bold text-red-500">1,800</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loyalty Tiers -->
+      <div class="px-4 mb-4">
+        <div class="bg-white rounded-xl p-4">
+          <h3 class="font-bold mb-3">مستويات الولاء</h3>
+          <div class="space-y-3">
+            <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+              <div class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-lg">🥉</div>
+              <div class="flex-1"><div class="font-bold text-sm">عادي</div><div class="text-xs text-gray-500">1-5 طلبات</div></div>
+              <span class="text-xs bg-gray-200 px-2 py-1 rounded-full">22 زبون</span>
+            </div>
+            <div class="flex items-center gap-3 p-3 bg-gray-100 rounded-xl">
+              <div class="w-10 h-10 bg-gray-400 rounded-full flex items-center justify-center text-lg">🥈</div>
+              <div class="flex-1"><div class="font-bold text-sm">فضي</div><div class="text-xs text-gray-500">6-15 طلب</div></div>
+              <span class="text-xs bg-gray-200 px-2 py-1 rounded-full">18 زبون</span>
+            </div>
+            <div class="flex items-center gap-3 p-3 bg-amber-50 rounded-xl border border-amber-200">
+              <div class="w-10 h-10 bg-amber-400 rounded-full flex items-center justify-center text-lg">🥇</div>
+              <div class="flex-1"><div class="font-bold text-sm">ذهبي</div><div class="text-xs text-gray-500">16+ طلب</div></div>
+              <span class="text-xs bg-amber-200 px-2 py-1 rounded-full">7 زبائن</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cloud Backup Banner -->
+      <div class="px-4 mb-4">
+        <div class="bg-gradient-to-l from-purple-500 to-purple-700 rounded-xl p-4 text-white">
+          <div class="flex items-center gap-3">
+            <div class="text-2xl">☁️</div>
+            <div class="flex-1"><div class="font-bold text-sm">حفظ سحابي</div><div class="text-xs text-white/70">آخر نسخة: منذ ساعتين</div></div>
+            <button onclick="openCloudBackupDialog()" class="bg-white/20 px-3 py-1 rounded-lg text-xs">نسخ الآن</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subscribe CTA -->
+      <div class="px-4 mb-6">
+        <div class="bg-gradient-to-l from-amber-400 to-amber-600 rounded-xl p-5 text-center">
+          <div class="text-2xl mb-2">🚀</div>
+          <h3 class="font-black text-lg text-gray-900 mb-1">ارتقِ بمشغلك!</h3>
+          <p class="text-sm text-gray-800 mb-3">اشترك الآن واحصل على كل المميزات</p>
+          <button class="bg-gray-900 text-white font-bold px-6 py-2 rounded-xl">اشترك الآن - 59ل.س/شهر</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CUSTOMERS VIEW ===== -->
+    <div id="view-customers" class="app-view" style="display:none">
+      <!-- Search Bar -->
+      <div class="px-4 pt-4 pb-2">
+        <div class="relative">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" class="absolute right-3 top-1/2 -translate-y-1/2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="customer-search" type="text" placeholder="بحث عن زبون..." class="w-full pr-10 pl-4 py-3 bg-white rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-400" oninput="filterCustomers()">
+        </div>
+      </div>
+
+      <!-- Cloud Security Banner -->
+      <div class="px-4 mb-3">
+        <div class="bg-green-50 border border-green-200 rounded-xl p-3 flex items-center gap-2">
+          <span class="text-lg">🔒</span>
+          <span class="text-xs text-green-700">بيانات الزبائن محفوظة ومشفرة سحابياً</span>
+        </div>
+      </div>
+
+      <!-- Customer Cards -->
+      <div id="customer-list" class="px-4 space-y-3 pb-4">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+
+    <!-- ===== ORDERS VIEW ===== -->
+    <div id="view-orders" class="app-view" style="display:none">
+      <!-- Status Summary -->
+      <div class="px-4 pt-4 grid grid-cols-3 gap-2 mb-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
+          <div class="text-xl font-black text-amber-600">5</div>
+          <div class="text-xs text-gray-600">قيد العمل</div>
+        </div>
+        <div class="bg-green-50 border border-green-200 rounded-xl p-3 text-center">
+          <div class="text-xl font-black text-green-600">2</div>
+          <div class="text-xs text-gray-600">جاهز</div>
+        </div>
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center">
+          <div class="text-xl font-black text-blue-600">1</div>
+          <div class="text-xs text-gray-600">تم التسليم</div>
+        </div>
+      </div>
+
+      <!-- Tab Filters -->
+      <div class="px-4 mb-4 flex gap-1 overflow-x-auto">
+        <button class="order-tab tab-active shrink-0 px-4 py-2 text-sm font-bold rounded-lg" data-filter="all" onclick="filterOrders('all',this)">الكل</button>
+        <button class="order-tab shrink-0 px-4 py-2 text-sm text-gray-500 rounded-lg" data-filter="working" onclick="filterOrders('working',this)">قيد العمل</button>
+        <button class="order-tab shrink-0 px-4 py-2 text-sm text-gray-500 rounded-lg" data-filter="ready" onclick="filterOrders('ready',this)">جاهز</button>
+        <button class="order-tab shrink-0 px-4 py-2 text-sm text-gray-500 rounded-lg" data-filter="delivered" onclick="filterOrders('delivered',this)">تم التسليم</button>
+      </div>
+
+      <!-- Order Cards -->
+      <div id="order-list" class="px-4 space-y-3 pb-4">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+
+    <!-- ===== FINANCE VIEW ===== -->
+    <div id="view-finance" class="app-view" style="display:none">
+      <!-- Stat Cards -->
+      <div class="px-4 pt-4 grid grid-cols-2 gap-3 mb-4">
+        <div class="bg-white rounded-xl p-4 card-hover" style="border-right:4px solid #22c55e">
+          <div class="text-xs text-gray-500">الأرباح الكلية</div>
+          <div class="text-xl font-black text-green-600">55,200<span class="text-xs">ل.س</span></div>
+        </div>
+        <div class="bg-white rounded-xl p-4 card-hover" style="border-right:4px solid #ef4444">
+          <div class="text-xs text-gray-500">الديون</div>
+          <div class="text-xl font-black text-red-500">4,350<span class="text-xs">ل.س</span></div>
+        </div>
+        <div class="bg-white rounded-xl p-4 card-hover col-span-2" style="border-right:4px solid #3b82f6">
+          <div class="text-xs text-gray-500">أرباح هذا الشهر</div>
+          <div class="text-xl font-black text-blue-600">12,800<span class="text-xs">ل.س</span></div>
+          <div class="text-xs text-green-500 mt-1">↑ 15% عن الشهر الماضي</div>
+        </div>
+      </div>
+
+      <!-- Donut Charts -->
+      <div class="px-4 mb-4">
+        <div class="bg-white rounded-xl p-4">
+          <h3 class="font-bold mb-3">توزيع الديون</h3>
+          <div class="chart-container" style="height:220px">
+            <canvas id="debt-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expense Breakdown -->
+      <div class="px-4 mb-4">
+        <div class="bg-white rounded-xl p-4">
+          <h3 class="font-bold mb-3">توزيع المصاريف</h3>
+          <div class="chart-container" style="height:220px">
+            <canvas id="expense-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Revenue Area Chart -->
+      <div class="px-4 mb-4">
+        <div class="bg-white rounded-xl p-4">
+          <h3 class="font-bold mb-3">الإيرادات الشهرية</h3>
+          <div class="chart-container" style="height:220px">
+            <canvas id="revenue-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue vs Expenses Bar Chart -->
+      <div class="px-4 mb-4">
+        <div class="bg-white rounded-xl p-4">
+          <h3 class="font-bold mb-3">الإيرادات مقابل المصاريف</h3>
+          <div class="chart-container" style="height:220px">
+            <canvas id="rev-exp-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cloud Backup -->
+      <div class="px-4 mb-6">
+        <button onclick="openCloudBackupDialog()" class="w-full bg-gradient-to-l from-purple-500 to-purple-700 text-white rounded-xl p-4 flex items-center justify-center gap-2 font-bold">
+          ☁️ حفظ نسخة سحابية
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Tab Bar -->
+  <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 bottom-bar">
+    <div class="flex items-center justify-around py-2 px-2 max-w-lg mx-auto relative">
+      <button onclick="switchView('dashboard')" class="tab-btn flex flex-col items-center gap-0.5 px-2 py-1" data-view="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="text-[10px]">الرئيسية</span>
+      </button>
+      <button onclick="switchView('customers')" class="tab-btn flex flex-col items-center gap-0.5 px-2 py-1" data-view="customers">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="text-[10px]">الزبائن</span>
+      </button>
+      <!-- Center Add Button -->
+      <button onclick="openAddCustomerDialog()" class="relative -top-5 w-14 h-14 rounded-full flex items-center justify-center shadow-lg" style="background:var(--primary)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button onclick="switchView('orders')" class="tab-btn flex flex-col items-center gap-0.5 px-2 py-1" data-view="orders">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="text-[10px]">الطلبات</span>
+      </button>
+      <button onclick="switchView('finance')" class="tab-btn flex flex-col items-center gap-0.5 px-2 py-1" data-view="finance">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span class="text-[10px]">المالية</span>
+      </button>
+      <!-- More button -->
+      <button onclick="toggleMoreMenu()" class="flex flex-col items-center gap-0.5 px-2 py-1">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+        <span class="text-[10px]">المزيد</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- More Menu -->
+  <div id="more-menu" class="more-menu">
+    <div class="p-3">
+      <div class="text-xs text-gray-500 font-bold mb-2 px-2">المزيد من الأدوات</div>
+      <div class="space-y-1">
+        <button class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition text-sm"><span>📅</span>المواعيد</button>
+        <button class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition text-sm"><span>🧵</span>المخزون</button>
+        <button class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition text-sm"><span>📸</span>معرض الأعمال</button>
+        <button class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition text-sm"><span>📢</span>الحملات التسويقية</button>
+        <button class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition text-sm"><span>🏪</span>متجري</button>
+        <button onclick="openCloudBackupDialog();toggleMoreMenu()" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition text-sm"><span>☁️</span>الحفظ السحابي</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADD CUSTOMER DIALOG ==================== -->
+<div id="add-customer-dialog" class="overlay">
+  <div class="dialog-content">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">إضافة زبون جديد</h3>
+      <button onclick="closeDialog('add-customer-dialog')" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">الاسم</label>
+        <input id="add-name" type="text" placeholder="اسم الزبون" class="w-full px-4 py-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-400">
+      </div>
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">رقم الهاتف</label>
+        <input id="add-phone" type="text" placeholder="+963 9XX XXX XXX" class="w-full px-4 py-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-400" dir="ltr">
+      </div>
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">الجنس</label>
+        <div class="flex gap-2">
+          <button id="add-gender-male" onclick="setAddGender('male')" class="flex-1 py-2 rounded-xl border-2 border-blue-300 bg-blue-50 text-blue-600 font-bold text-sm">رجالي</button>
+          <button id="add-gender-female" onclick="setAddGender('female')" class="flex-1 py-2 rounded-xl border-2 border-gray-200 text-gray-500 font-bold text-sm">نسائي</button>
+        </div>
+      </div>
+      <!-- Measurements (shown based on gender) -->
+      <div id="add-measurements">
+        <label class="text-sm font-bold text-gray-700 mb-2 block">المقاسات</label>
+        <div id="add-measure-fields" class="grid grid-cols-2 gap-2">
+          <!-- Dynamic -->
+        </div>
+      </div>
+      <button onclick="addCustomer()" class="w-full py-3 rounded-xl font-bold text-white text-sm" style="background:var(--primary)">إضافة الزبون</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== EDIT CUSTOMER DIALOG ==================== -->
+<div id="edit-customer-dialog" class="overlay">
+  <div class="dialog-content">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">تعديل بيانات الزبون</h3>
+      <button onclick="closeDialog('edit-customer-dialog')" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <div class="space-y-3">
+      <input type="hidden" id="edit-customer-id">
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">الاسم</label>
+        <input id="edit-name" type="text" class="w-full px-4 py-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-400">
+      </div>
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">رقم الهاتف</label>
+        <input id="edit-phone" type="text" class="w-full px-4 py-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-400" dir="ltr">
+      </div>
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">المقاسات</label>
+        <div id="edit-measure-fields" class="grid grid-cols-2 gap-2"></div>
+      </div>
+      <button onclick="saveEditCustomer()" class="w-full py-3 rounded-xl font-bold text-white text-sm" style="background:var(--primary)">حفظ التعديلات</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DELETE CONFIRMATION DIALOG ==================== -->
+<div id="delete-dialog" class="overlay-center">
+  <div class="dialog-center text-center">
+    <div class="text-4xl mb-3">⚠️</div>
+    <h3 class="font-bold text-lg mb-2">تأكيد الحذف</h3>
+    <p class="text-gray-500 text-sm mb-4" id="delete-msg">هل أنت متأكد من حذف هذا الزبون؟</p>
+    <input type="hidden" id="delete-customer-id">
+    <div class="flex gap-3">
+      <button onclick="closeDialogCenter('delete-dialog')" class="flex-1 py-2 rounded-xl border border-gray-300 text-gray-600 font-bold">إلغاء</button>
+      <button onclick="confirmDelete()" class="flex-1 py-2 rounded-xl bg-red-500 text-white font-bold">حذف</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== NEW ORDER DIALOG ==================== -->
+<div id="new-order-dialog" class="overlay">
+  <div class="dialog-content">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">طلب جديد</h3>
+      <button onclick="closeDialog('new-order-dialog')" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">الزبون</label>
+        <select id="order-customer" class="w-full px-4 py-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-400">
+        </select>
+      </div>
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">نوع العمل</label>
+        <select id="order-type" class="w-full px-4 py-3 bg-gray-50 rounded-xl border border-gray-200 text-sm">
+          <option>قميص</option><option>بنطلون</option><option>بدلة</option><option>فستان</option><option>عباية</option><option>جلباب</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">السعر (ل.س)</label>
+        <input id="order-price" type="number" placeholder="0" class="w-full px-4 py-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-400" dir="ltr">
+      </div>
+      <div>
+        <label class="text-sm font-bold text-gray-700 mb-1 block">ملاحظات</label>
+        <textarea id="order-notes" rows="2" placeholder="أي تفاصيل إضافية..." class="w-full px-4 py-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-400"></textarea>
+      </div>
+      <button onclick="addOrder()" class="w-full py-3 rounded-xl font-bold text-white text-sm" style="background:var(--primary)">إنشاء الطلب</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== RECEIPT MODAL ==================== -->
+<div id="receipt-dialog" class="overlay-center">
+  <div class="dialog-center" style="max-width:340px">
+    <div id="receipt-content" class="receipt-border rounded-xl p-4 mb-3">
+      <div class="text-center mb-3">
+        <div class="font-black text-lg">✂️ مشغل الخياطة</div>
+        <div class="text-xs text-gray-500">دمشق - سوريا</div>
+        <div class="text-xs text-gray-400 mt-1">هاتف: +963 911 234 567</div>
+        <div class="border-b border-dashed border-gray-300 my-3"></div>
+      </div>
+      <div id="receipt-body" class="text-sm space-y-2">
+        <!-- Dynamic -->
+      </div>
+      <div class="border-t border-dashed border-gray-300 mt-3 pt-3 text-center">
+        <div class="text-xs text-gray-500">شكراً لثقتكم بنا ❤️</div>
+        <div class="text-xs text-gray-400 mt-1">khayat.pro</div>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="closeDialogCenter('receipt-dialog')" class="flex-1 py-2 rounded-xl border border-gray-300 text-gray-600 font-bold text-sm">إغلاق</button>
+      <button class="flex-1 py-2 rounded-xl text-white font-bold text-sm" style="background:var(--primary)">مشاركة واتساب</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CLOUD BACKUP DIALOG ==================== -->
+<div id="cloud-dialog" class="overlay-center">
+  <div class="dialog-center text-center">
+    <div class="text-4xl mb-3">☁️</div>
+    <h3 class="font-bold text-lg mb-2">حفظ سحابي</h3>
+    <p class="text-gray-500 text-sm mb-4">سيتم حفظ نسخة من جميع بياناتك بشكل آمن</p>
+    <div class="bg-green-50 border border-green-200 rounded-xl p-3 mb-4">
+      <div class="text-sm text-green-700">✓ آخر نسخة: منذ ساعتين</div>
+      <div class="text-xs text-green-600">الحجم: 2.3 MB</div>
+    </div>
+    <div class="flex gap-3">
+      <button onclick="closeDialogCenter('cloud-dialog')" class="flex-1 py-2 rounded-xl border border-gray-300 text-gray-600 font-bold text-sm">إلغاء</button>
+      <button onclick="doCloudBackup()" class="flex-1 py-2 rounded-xl bg-purple-600 text-white font-bold text-sm">حفظ الآن</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DEMO DATA ====================
+let currentGender = 'men';
+let currentView = 'dashboard';
+let addGender = 'male';
+let chartsInitialized = false;
+let debtChart, expenseChart, revenueChart, revExpChart;
+
+const menMeasurements = ['الكتف','الصدر','الخصر','الورك','طول الكم','طول القميص','العنق'];
+const womenMeasurements = ['الكتف','الصدر','الخصر','الورك','طول الفستان','طول الكم','محيط الذراع'];
+
+let customers = [
+  { id:1, name:'أحمد الخطيب', phone:'+963 911 234 567', gender:'male', orders:8, vip:true, debt:1200, status:'active', insight:'زبون ذهبي - يطلب كل شهر', measurements:{'الكتف':'46','الصدر':'100','الخصر':'88','الورك':'98','طول الكم':'60','طول القميص':'75','العنق':'40'} },
+  { id:2, name:'سامر الحلبي', phone:'+963 933 456 789', gender:'male', orders:5, vip:false, debt:800, status:'active', insight:'يحتاج متابعة للديون', measurements:{'الكتف':'44','الصدر':'96','الخصر':'84','الورك':'94','طول الكم':'58','طول القميص':'73','العنق':'39'} },
+  { id:3, name:'فاطمة الزهراء', phone:'+963 944 567 890', gender:'female', orders:12, vip:true, debt:0, status:'active', insight:'أفضل زبونة - فساتين سهرة', measurements:{'الكتف':'38','الصدر':'86','الخصر':'68','الورك':'92','طول الفستان':'145','طول الكم':'55','محيط الذراع':'28'} },
+  { id:4, name:'يوسف نمر', phone:'+963 955 678 901', gender:'male', orders:3, vip:false, debt:1800, status:'late', insight:'دين متأخر 5 أيام', measurements:{'الكتف':'48','الصدر':'104','الخصر':'92','الورك':'100','طول الكم':'62','طول القميص':'77','العنق':'42'} },
+  { id:5, name:'ليلى عباس', phone:'+963 966 789 012', gender:'female', orders:7, vip:true, debt:350, status:'active', insight:'تحب الألوان الفاتحة', measurements:{'الكتف':'36','الصدر':'82','الخصر':'64','الورك':'88','طول الفستان':'142','طول الكم':'53','محيط الذراع':'26'} },
+  { id:6, name:'عمر الدمشقي', phone:'+963 977 890 123', gender:'male', orders:2, vip:false, debt:0, status:'active', insight:'زبون جديد - قمصان عمل', measurements:{'الكتف':'42','الصدر':'92','الخصر':'80','الورك':'90','طول الكم':'56','طول القميص':'71','العنق':'38'} }
+];
+
+let orders = [
+  { id:1, customerId:1, customerName:'أحمد الخطيب', type:'قميص رجالي', price:3500, status:'working', step:2, date:'2024-03-15', notes:'قماش قطني أبيض' },
+  { id:2, customerId:3, customerName:'فاطمة الزهراء', type:'فستان سهرة', price:15000, status:'working', step:3, date:'2024-03-14', notes:'لون أحمر - فترة العيد' },
+  { id:3, customerId:2, customerName:'سامر الحلبي', type:'بنطلون', price:4000, status:'ready', step:4, date:'2024-03-12', notes:'قماش صوفي رمادي' },
+  { id:4, customerId:5, customerName:'ليلى عباس', type:'عباية', price:6000, status:'working', step:1, date:'2024-03-16', notes:'طرح مزركش' },
+  { id:5, customerId:4, customerName:'يوسف نمر', type:'بدلة كاملة', price:18000, status:'working', step:2, date:'2024-03-10', notes:'قياسات خاصة' },
+  { id:6, customerId:1, customerName:'أحمد الخطيب', type:'قميص رسمي', price:4000, status:'delivered', step:5, date:'2024-03-05', notes:'تم التسليم' },
+  { id:7, customerId:3, customerName:'فاطمة الزهراء', type:'فستان خطوبة', price:12000, status:'ready', step:4, date:'2024-03-13', notes:'أحمر مع تطريز' },
+  { id:8, customerId:6, customerName:'عمر الدمشقي', type:'جلباب', price:3000, status:'working', step:1, date:'2024-03-17', notes:'جلباب صلاة' }
+];
+
+const stepNames = ['استلام','قياس','قص','خياطة','جاهز'];
+const financialData = {
+  months: ['نوفمبر','ديسمبر','يناير','فبراير','مارس','أبريل'],
+  revenue: [8200,9500,10100,11300,12800,14200],
+  expenses: [4100,4800,5000,5600,6400,7100]
+};
+
+// ==================== COUNTDOWN TIMER ====================
+function startCountdown() {
+  let total = 24*60*60 - 1;
+  setInterval(() => {
+    total = total <= 0 ? 24*60*60 : total - 1;
+    const h = Math.floor(total/3600);
+    const m = Math.floor((total%3600)/60);
+    const s = total%60;
+    document.getElementById('cd-hours').textContent = String(h).padStart(2,'0');
+    document.getElementById('cd-minutes').textContent = String(m).padStart(2,'0');
+    document.getElementById('cd-seconds').textContent = String(s).padStart(2,'0');
+  }, 1000);
+}
+
+// ==================== ANIMATED COUNTERS ====================
+function animateCounter(el, target, suffix='') {
+  let current = 0;
+  const step = Math.ceil(target / 40);
+  const timer = setInterval(() => {
+    current += step;
+    if (current >= target) { current = target; clearInterval(timer); }
+    el.textContent = current + suffix;
+  }, 40);
+}
+
+// ==================== GENDER DIALOG ====================
+function showGenderDialog() {
+  document.getElementById('gender-dialog').classList.add('show');
+}
+function enterDemo(gender) {
+  currentGender = gender;
+  document.getElementById('gender-dialog').classList.remove('show');
+  document.getElementById('landing-page').classList.remove('active');
+  document.getElementById('app-shell').classList.add('active');
+  applyGenderTheme();
+  renderCustomers();
+  renderOrders();
+  switchView('dashboard');
+}
+
+function switchGender() {
+  currentGender = currentGender === 'men' ? 'women' : 'men';
+  applyGenderTheme();
+}
+
+function applyGenderTheme() {
+  const body = document.body;
+  if (currentGender === 'women') {
+    body.classList.add('theme-women');
+    document.getElementById('gender-badge').textContent = 'نسائي';
+    document.getElementById('gender-badge').style.background = 'rgba(236,72,153,0.3)';
+  } else {
+    body.classList.remove('theme-women');
+    document.getElementById('gender-badge').textContent = 'رجالي';
+    document.getElementById('gender-badge').style.background = 'rgba(59,130,246,0.3)';
+  }
+  // Update stat card borders
+  document.querySelectorAll('.stat-card-border').forEach(el => {
+    el.style.borderRightColor = currentGender === 'women' ? '#ec4899' : '#3b82f6';
+  });
+  // Re-init charts if on finance view
+  if (chartsInitialized && currentView === 'finance') {
+    initCharts();
+  }
+}
+
+function exitDemo() {
+  document.getElementById('app-shell').classList.remove('active');
+  document.getElementById('landing-page').classList.add('active');
+  body.classList.remove('theme-women');
+}
+
+// ==================== VIEW SWITCHING ====================
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.app-view').forEach(v => v.style.display = 'none');
+  document.getElementById('view-' + view).style.display = 'block';
+  // Update tab buttons
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.style.color = btn.dataset.view === view ? 'var(--primary)' : '#94a3b8';
+  });
+  // Init charts on finance view
+  if (view === 'finance' && !chartsInitialized) {
+    setTimeout(initCharts, 100);
+    chartsInitialized = true;
+  }
+  // Close more menu
+  document.getElementById('more-menu').classList.remove('show');
+  window.scrollTo(0,0);
+}
+
+// ==================== CUSTOMER RENDERING ====================
+function renderCustomers() {
+  const list = document.getElementById('customer-list');
+  const search = document.getElementById('customer-search')?.value?.toLowerCase() || '';
+  const filtered = customers.filter(c => c.name.toLowerCase().includes(search) || c.phone.includes(search));
+  list.innerHTML = filtered.map(c => {
+    const isMale = c.gender === 'male';
+    const avatarColor = isMale ? 'bg-blue-100 text-blue-600' : 'bg-pink-100 text-pink-600';
+    const statusColor = c.status === 'late' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600';
+    const statusText = c.status === 'late' ? 'متأخر' : 'نشط';
+    const measurements = c.measurements || {};
+    const measureKeys = Object.keys(measurements);
+    return `
+    <div class="bg-white rounded-xl overflow-hidden card-hover">
+      <div class="p-4" onclick="toggleCustomerDetails(${c.id})">
+        <div class="flex items-start gap-3">
+          <div class="w-12 h-12 ${avatarColor} rounded-full flex items-center justify-center font-bold text-lg shrink-0">${c.name.charAt(0)}</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold">${c.name}</span>
+              ${c.vip ? '<span class="bg-amber-100 text-amber-700 text-[10px] px-1.5 py-0.5 rounded-full font-bold">VIP ⭐</span>' : ''}
+              <span class="${statusColor} text-[10px] px-1.5 py-0.5 rounded-full font-bold">${statusText}</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-0.5">${c.phone}</div>
+            <div class="flex items-center gap-3 mt-1">
+              <span class="text-xs text-gray-500">${c.orders} طلب</span>
+              ${c.debt > 0 ? `<span class="text-xs text-red-500 font-bold">دين: ${c.debt.toLocaleString()}ل.س</span>` : '<span class="text-xs text-green-500">بدون ديون ✓</span>'}
+            </div>
+            <div class="text-xs text-blue-500 mt-1 font-medium">💡 ${c.insight}</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" class="shrink-0 mt-1 transition-transform" id="arrow-${c.id}"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+      <!-- Expandable Details -->
+      <div class="customer-details" id="details-${c.id}">
+        <div class="border-t border-gray-100 p-4">
+          <!-- Measurements Table -->
+          <div class="mb-3">
+            <div class="font-bold text-sm mb-2">📏 المقاسات</div>
+            <div class="overflow-x-auto rounded-lg border">
+              <table class="w-full measure-table">
+                <thead><tr class="bg-gray-50">${measureKeys.map(k => `<th class="text-right text-xs text-gray-600">${k}</th>`).join('')}</tr></thead>
+                <tbody><tr>${measureKeys.map(k => `<td class="text-center font-bold text-sm">${measurements[k]}</td>`).join('')}</tr></tbody>
+              </table>
+            </div>
+          </div>
+          <!-- WhatsApp Templates -->
+          <div class="mb-3">
+            <div class="font-bold text-sm mb-2">💬 رسائل واتساب</div>
+            <div class="space-y-2">
+              <a href="https://wa.me/${c.phone.replace(/\s/g,'')}?text=${encodeURIComponent('السلام عليكم ' + c.name + '، طلبكم جاهز للاستلام 📦')}" target="_blank" class="whatsapp-btn w-full justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.136.558 4.143 1.534 5.885L0 24l6.305-1.654A11.934 11.934 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.82c-1.965 0-3.83-.528-5.46-1.527l-.392-.232-3.76.986 1.004-3.664-.254-.404A9.785 9.785 0 0 1 2.18 12c0-5.414 4.406-9.82 9.82-9.82 5.414 0 9.82 4.406 9.82 9.82 0 5.414-4.406 9.82-9.82 9.82z"/></svg>
+                طلبك جاهز للاستلام
+              </a>
+              <a href="https://wa.me/${c.phone.replace(/\s/g,'')}?text=${encodeURIComponent('السلام عليكم ' + c.name + '، نود تذكيركم بالدين المتبقي وهو ' + c.debt.toLocaleString() + 'ل.س')}" target="_blank" class="whatsapp-btn w-full justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.136.558 4.143 1.534 5.885L0 24l6.305-1.654A11.934 11.934 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.82c-1.965 0-3.83-.528-5.46-1.527l-.392-.232-3.76.986 1.004-3.664-.254-.404A9.785 9.785 0 0 1 2.18 12c0-5.414 4.406-9.82 9.82-9.82 5.414 0 9.82 4.406 9.82 9.82 0 5.414-4.406 9.82-9.82 9.82z"/></svg>
+                تذكير بالدين
+              </a>
+              <a href="https://wa.me/${c.phone.replace(/\s/g,'')}?text=${encodeURIComponent('السلام عليكم ' + c.name + '، عندنا عروض جديدة! تعال شوف 🎉')}" target="_blank" class="whatsapp-btn w-full justify-center">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.136.558 4.143 1.534 5.885L0 24l6.305-1.654A11.934 11.934 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.82c-1.965 0-3.83-.528-5.46-1.527l-.392-.232-3.76.986 1.004-3.664-.254-.404A9.785 9.785 0 0 1 2.18 12c0-5.414 4.406-9.82 9.82-9.82 5.414 0 9.82 4.406 9.82 9.82 0 5.414-4.406 9.82-9.82 9.82z"/></svg>
+                عروض جديدة
+              </a>
+            </div>
+          </div>
+          <!-- Actions -->
+          <div class="flex gap-2">
+            <button onclick="event.stopPropagation();openEditCustomer(${c.id})" class="flex-1 py-2 rounded-xl border border-blue-200 text-blue-600 text-xs font-bold">✏️ تعديل</button>
+            <button onclick="event.stopPropagation();openDeleteCustomer(${c.id})" class="flex-1 py-2 rounded-xl border border-red-200 text-red-500 text-xs font-bold">🗑️ حذف</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCustomerDetails(id) {
+  const el = document.getElementById('details-' + id);
+  const arrow = document.getElementById('arrow-' + id);
+  el.classList.toggle('expanded');
+  if (el.classList.contains('expanded')) {
+    arrow.style.transform = 'rotate(180deg)';
+  } else {
+    arrow.style.transform = 'rotate(0deg)';
+  }
+}
+
+function filterCustomers() {
+  renderCustomers();
+}
+
+// ==================== ADD CUSTOMER ====================
+function openAddCustomerDialog() {
+  document.getElementById('add-customer-dialog').classList.add('show');
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-phone').value = '';
+  setAddGender('male');
+}
+function setAddGender(g) {
+  addGender = g;
+  const maleBtn = document.getElementById('add-gender-male');
+  const femaleBtn = document.getElementById('add-gender-female');
+  if (g === 'male') {
+    maleBtn.className = 'flex-1 py-2 rounded-xl border-2 border-blue-300 bg-blue-50 text-blue-600 font-bold text-sm';
+    femaleBtn.className = 'flex-1 py-2 rounded-xl border-2 border-gray-200 text-gray-500 font-bold text-sm';
+  } else {
+    femaleBtn.className = 'flex-1 py-2 rounded-xl border-2 border-pink-300 bg-pink-50 text-pink-600 font-bold text-sm';
+    maleBtn.className = 'flex-1 py-2 rounded-xl border-2 border-gray-200 text-gray-500 font-bold text-sm';
+  }
+  const fields = document.getElementById('add-measure-fields');
+  const measures = g === 'male' ? menMeasurements : womenMeasurements;
+  fields.innerHTML = measures.map(m => `
+    <div>
+      <label class="text-[10px] text-gray-500">${m}</label>
+      <input type="text" class="w-full px-2 py-1.5 bg-gray-50 rounded-lg border border-gray-200 text-xs" id="add-m-${m}">
+    </div>
+  `).join('');
+}
+
+function addCustomer() {
+  const name = document.getElementById('add-name').value.trim();
+  const phone = document.getElementById('add-phone').value.trim();
+  if (!name || !phone) { alert('الرجاء إدخال الاسم ورقم الهاتف'); return; }
+  const measures = addGender === 'male' ? menMeasurements : womenMeasurements;
+  const measurements = {};
+  measures.forEach(m => {
+    const val = document.getElementById('add-m-' + m)?.value || '';
+    if (val) measurements[m] = val;
+  });
+  const newCustomer = {
+    id: Date.now(),
+    name, phone,
+    gender: addGender,
+    orders: 0,
+    vip: false,
+    debt: 0,
+    status: 'active',
+    insight: 'زبون جديد',
+    measurements
+  };
+  customers.push(newCustomer);
+  closeDialog('add-customer-dialog');
+  renderCustomers();
+  updateOrderCustomerSelect();
+}
+
+// ==================== EDIT CUSTOMER ====================
+function openEditCustomer(id) {
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('edit-customer-id').value = id;
+  document.getElementById('edit-name').value = c.name;
+  document.getElementById('edit-phone').value = c.phone;
+  const measures = c.gender === 'male' ? menMeasurements : womenMeasurements;
+  const fields = document.getElementById('edit-measure-fields');
+  fields.innerHTML = measures.map(m => `
+    <div>
+      <label class="text-[10px] text-gray-500">${m}</label>
+      <input type="text" class="w-full px-2 py-1.5 bg-gray-50 rounded-lg border border-gray-200 text-xs" id="edit-m-${m}" value="${c.measurements?.[m] || ''}">
+    </div>
+  `).join('');
+  document.getElementById('edit-customer-dialog').classList.add('show');
+}
+
+function saveEditCustomer() {
+  const id = parseInt(document.getElementById('edit-customer-id').value);
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+  c.name = document.getElementById('edit-name').value.trim();
+  c.phone = document.getElementById('edit-phone').value.trim();
+  const measures = c.gender === 'male' ? menMeasurements : womenMeasurements;
+  measures.forEach(m => {
+    const val = document.getElementById('edit-m-' + m)?.value || '';
+    if (val) c.measurements[m] = val;
+  });
+  closeDialog('edit-customer-dialog');
+  renderCustomers();
+}
+
+// ==================== DELETE CUSTOMER ====================
+function openDeleteCustomer(id) {
+  const c = customers.find(x => x.id === id);
+  document.getElementById('delete-customer-id').value = id;
+  document.getElementById('delete-msg').textContent = `هل أنت متأكد من حذف "${c?.name}"؟ لا يمكن التراجع عن هذا الإجراء.`;
+  document.getElementById('delete-dialog').classList.add('show');
+}
+function confirmDelete() {
+  const id = parseInt(document.getElementById('delete-customer-id').value);
+  customers = customers.filter(c => c.id !== id);
+  closeDialogCenter('delete-dialog');
+  renderCustomers();
+}
+
+// ==================== ORDER RENDERING ====================
+function renderOrders(filter = 'all') {
+  const list = document.getElementById('order-list');
+  const filtered = filter === 'all' ? orders : orders.filter(o => o.status === filter);
+  list.innerHTML = filtered.map(o => {
+    const stepProgress = Math.round((o.step / 5) * 100);
+    return `
+    <div class="bg-white rounded-xl p-4 card-hover">
+      <div class="flex justify-between items-start mb-3">
+        <div>
+          <div class="font-bold text-sm">${o.type}</div>
+          <div class="text-xs text-gray-500">${o.customerName}</div>
+        </div>
+        <div class="text-left">
+          <div class="font-bold text-sm" style="color:var(--primary)">${o.price.toLocaleString()}ل.س</div>
+          <div class="text-xs text-gray-400">${o.date}</div>
+        </div>
+      </div>
+      <!-- Progress Timeline -->
+      <div class="flex items-center justify-between mb-3 relative">
+        <div class="absolute top-1/2 right-3 left-3 h-0.5 bg-gray-200 -translate-y-1/2"></div>
+        ${stepNames.map((s, i) => {
+          const isCompleted = i < o.step;
+          const isCurrent = i === o.step - 1;
+          return `<div class="flex flex-col items-center z-10">
+            <div class="timeline-dot ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''}"></div>
+            <span class="text-[9px] mt-1 ${isCompleted ? 'text-gray-700 font-bold' : 'text-gray-400'}">${s}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <!-- Notes -->
+      <div class="text-xs text-gray-500 mb-2">📝 ${o.notes}</div>
+      <!-- Actions -->
+      <div class="flex gap-2">
+        ${o.status === 'ready' ? `<button onclick="showReceipt(${o.id})" class="flex-1 py-2 rounded-xl border text-xs font-bold" style="border-color:var(--primary);color:var(--primary)">🧾 إيصال</button>` : ''}
+        ${o.status === 'working' ? `<button onclick="advanceOrder(${o.id})" class="flex-1 py-2 rounded-xl text-white text-xs font-bold" style="background:var(--primary)">▶️ تقدم الخطوة</button>` : ''}
+        ${o.step >= 4 && o.status !== 'delivered' ? `<button onclick="deliverOrder(${o.id})" class="flex-1 py-2 rounded-xl bg-green-500 text-white text-xs font-bold">✅ تم التسليم</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="text-center py-8 text-gray-400">لا توجد طلبات</div>';
+  }
+}
+
+function filterOrders(filter, btn) {
+  document.querySelectorAll('.order-tab').forEach(t => {
+    t.classList.remove('tab-active');
+    t.style.color = '#6b7280';
+  });
+  btn.classList.add('tab-active');
+  btn.style.color = '';
+  renderOrders(filter);
+}
+
+function advanceOrder(id) {
+  const o = orders.find(x => x.id === id);
+  if (o && o.step < 5) {
+    o.step++;
+    if (o.step === 5) o.status = 'ready';
+    renderOrders();
+  }
+}
+
+function deliverOrder(id) {
+  const o = orders.find(x => x.id === id);
+  if (o) {
+    o.status = 'delivered';
+    o.step = 5;
+    renderOrders();
+  }
+}
+
+function showReceipt(id) {
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+  const c = customers.find(x => x.id === o.customerId);
+  document.getElementById('receipt-body').innerHTML = `
+    <div class="flex justify-between"><span class="text-gray-500">الزبون:</span><span class="font-bold">${o.customerName}</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">الهاتف:</span><span dir="ltr">${c?.phone || ''}</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">العمل:</span><span class="font-bold">${o.type}</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">التاريخ:</span><span>${o.date}</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">السعر:</span><span class="font-bold" style="color:var(--primary)">${o.price.toLocaleString()} ل.س</span></div>
+    <div class="flex justify-between"><span class="text-gray-500">ملاحظات:</span><span>${o.notes}</span></div>
+    <div class="border-t border-dashed border-gray-300 mt-2 pt-2 flex justify-between font-bold">
+      <span>الإجمالي:</span><span style="color:var(--primary)">${o.price.toLocaleString()} ل.س</span>
+    </div>
+  `;
+  document.getElementById('receipt-dialog').classList.add('show');
+}
+
+function openNewOrderDialog() {
+  updateOrderCustomerSelect();
+  document.getElementById('new-order-dialog').classList.add('show');
+}
+
+function updateOrderCustomerSelect() {
+  const sel = document.getElementById('order-customer');
+  sel.innerHTML = customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function addOrder() {
+  const custId = parseInt(document.getElementById('order-customer').value);
+  const c = customers.find(x => x.id === custId);
+  const type = document.getElementById('order-type').value;
+  const price = parseInt(document.getElementById('order-price').value) || 0;
+  const notes = document.getElementById('order-notes').value;
+  if (!c || !price) { alert('الرجاء اختيار زبون وإدخال السعر'); return; }
+  orders.unshift({
+    id: Date.now(),
+    customerId: custId,
+    customerName: c.name,
+    type,
+    price,
+    status: 'working',
+    step: 1,
+    date: new Date().toISOString().split('T')[0],
+    notes: notes || 'بدون ملاحظات'
+  });
+  c.orders++;
+  closeDialog('new-order-dialog');
+  renderOrders();
+}
+
+// ==================== CHARTS ====================
+function initCharts() {
+  const primaryColor = currentGender === 'women' ? '#ec4899' : '#3b82f6';
+  const primaryLight = currentGender === 'women' ? 'rgba(236,72,153,0.2)' : 'rgba(59,130,246,0.2)';
+
+  // Destroy existing charts
+  if (debtChart) debtChart.destroy();
+  if (expenseChart) expenseChart.destroy();
+  if (revenueChart) revenueChart.destroy();
+  if (revExpChart) revExpChart.destroy();
+
+  // Debt Distribution Donut
+  debtChart = new Chart(document.getElementById('debt-chart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['أحمد الخطيب', 'سامر الحلبي', 'يوسف نمر', 'ليلى عباس'],
+      datasets: [{
+        data: [1200, 800, 1800, 350],
+        backgroundColor: ['#3b82f6','#22c55e','#ef4444','#f59e0b'],
+        borderWidth: 0,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Tajawal', size: 11 }, padding: 12 } }
+      }, cutout: '65%'
+    }
+  });
+
+  // Expense Breakdown Donut
+  expenseChart = new Chart(document.getElementById('expense-chart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['أقمشة', 'خيوط', 'إيجار', 'كهرباء', 'أخرى'],
+      datasets: [{
+        data: [3500, 1200, 4000, 800, 1500],
+        backgroundColor: ['#6366f1','#14b8a6','#f97316','#eab308','#a855f7'],
+        borderWidth: 0,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Tajawal', size: 11 }, padding: 12 } }
+      }, cutout: '65%'
+    }
+  });
+
+  // Monthly Revenue Area Chart
+  revenueChart = new Chart(document.getElementById('revenue-chart'), {
+    type: 'line',
+    data: {
+      labels: financialData.months,
+      datasets: [{
+        label: 'الإيرادات',
+        data: financialData.revenue,
+        borderColor: primaryColor,
+        backgroundColor: primaryLight,
+        fill: true,
+        tension: 0.4,
+        pointRadius: 4,
+        pointBackgroundColor: primaryColor,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { family: 'Tajawal', size: 10 } }, grid: { color: '#f1f5f9' } },
+        x: { ticks: { font: { family: 'Tajawal', size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+
+  // Revenue vs Expenses Bar Chart
+  revExpChart = new Chart(document.getElementById('rev-exp-chart'), {
+    type: 'bar',
+    data: {
+      labels: financialData.months,
+      datasets: [
+        { label: 'الإيرادات', data: financialData.revenue, backgroundColor: primaryColor, borderRadius: 6 },
+        { label: 'المصاريف', data: financialData.expenses, backgroundColor: '#f97316', borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { family: 'Tajawal', size: 11 }, padding: 12 } } },
+      scales: {
+        y: { beginAtZero: true, ticks: { font: { family: 'Tajawal', size: 10 } }, grid: { color: '#f1f5f9' } },
+        x: { ticks: { font: { family: 'Tajawal', size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ==================== DIALOG HELPERS ====================
+function closeDialog(id) {
+  document.getElementById(id).classList.remove('show');
+}
+function closeDialogCenter(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// ==================== MORE MENU ====================
+function toggleMoreMenu() {
+  document.getElementById('more-menu').classList.toggle('show');
+}
+
+// ==================== CLOUD BACKUP ====================
+function openCloudBackupDialog() {
+  document.getElementById('cloud-dialog').classList.add('show');
+}
+function doCloudBackup() {
+  const btn = event.target;
+  btn.textContent = 'جاري الحفظ...';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.textContent = 'تم الحفظ ✓';
+    btn.className = 'flex-1 py-2 rounded-xl bg-green-500 text-white font-bold text-sm';
+    setTimeout(() => closeDialogCenter('cloud-dialog'), 1500);
+  }, 1500);
+}
+
+// ==================== NOTIFICATION ====================
+function toggleNotif() {
+  alert('🔔 3 إشعارات جديدة:\n1. طلب جاهز - فاطمة الزهراء\n2. دين متأخر - يوسف نمر\n3. زبون جديد - عمر الدمشقي');
+}
+
+// ==================== INITIALIZATION ====================
+document.addEventListener('DOMContentLoaded', () => {
+  startCountdown();
+  // Animate landing stats
+  setTimeout(() => {
+    animateCounter(document.getElementById('stat-tailors'), 500, '+');
+    animateCounter(document.getElementById('stat-rating'), 4.9, '');
+    animateCounter(document.getElementById('stat-productivity'), 3, 'x');
+  }, 500);
+
+  // Set initial tab color
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    if (btn.dataset.view === 'dashboard') btn.style.color = 'var(--primary)';
+  });
+
+  // Close menus on click outside
+  document.addEventListener('click', (e) => {
+    const moreMenu = document.getElementById('more-menu');
+    if (moreMenu.classList.contains('show') && !moreMenu.contains(e.target) && !e.target.closest('[onclick*="toggleMoreMenu"]')) {
+      moreMenu.classList.remove('show');
+    }
+  });
+
+  // Set add gender fields initially
+  setAddGender('male');
+  updateOrderCustomerSelect();
+});
+</script>
+</body>
+</html>
